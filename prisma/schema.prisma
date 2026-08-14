@@ -1,0 +1,1257 @@
+// Prisma schema for Vehicle Commerce Platform
+// Authoritative source of truth for database architecture
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum GlobalRole {
+  SUPER_ADMIN
+  PLATFORM_ADMIN
+  PLATFORM_STAFF
+  INSPECTOR
+  FINANCE_STAFF
+  OPERATIONS_STAFF
+  SUPPORT_STAFF
+  REGULAR_USER
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+  DEACTIVATED
+}
+
+enum KYCStatus {
+  NOT_SUBMITTED
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  REQUIRES_MORE_INFO
+}
+
+enum OrgStatus {
+  PENDING_REVIEW
+  ACTIVE
+  UNDER_REVIEW
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum ListingStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  INSPECTION_PENDING
+  INSPECTION_IN_PROGRESS
+  APPROVED
+  PUBLISHED
+  RESERVED
+  SOLD
+  ARCHIVED
+}
+
+enum FeatureTier {
+  STANDARD
+  FEATURED
+  PREMIUM
+}
+
+enum OwnershipType {
+  INDIVIDUAL
+  DEALERSHIP
+  CONSIGNMENT
+}
+
+enum ConsignmentStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum InspectionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum EvaluationResult {
+  PASS
+  FAIL
+  WARNING
+  NOT_APPLICABLE
+}
+
+enum ConversationType {
+  BUYER_PLATFORM
+  SELLER_PLATFORM
+}
+
+enum ParticipantAccessState {
+  ACTIVE
+  ARCHIVED
+  MUTED
+}
+
+enum OfferStatus {
+  PENDING
+  COUNTERED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum OfferAction {
+  SUBMITTED
+  COUNTERED
+  REVISED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum TransactionStatus {
+  CREATED
+  PAYMENT_PENDING
+  PAYMENT_PARTIALLY_RECEIVED
+  PAYMENT_VERIFIED
+  DOCUMENTATION_PENDING
+  READY_FOR_DELIVERY
+  IN_DELIVERY
+  DELIVERED
+  DISPUTED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  PARTIAL
+  FAILED
+  REFUNDED
+  CHARGEBACK
+}
+
+enum PaymentMethod {
+  CARD
+  BANK_TRANSFER
+  USSD
+  MOBILE_MONEY
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum LedgerEntryType {
+  PAYMENT_RECEIVED
+  COMMISSION_RECOGNIZED
+  INSPECTION_FEE_RECOGNIZED
+  DELIVERY_FEE_RECOGNIZED
+  SELLER_PAYABLE_RECORDED
+  SELLER_SETTLEMENT_RELEASED
+  REFUND_ISSUED
+  ADJUSTMENT
+  CHARGEBACK
+}
+
+enum SettlementStatus {
+  PENDING
+  APPROVED
+  IN_TRANSIT
+  COMPLETED
+  FAILED
+  ON_HOLD
+}
+
+enum DocumentClassification {
+  PUBLIC
+  BUYER_SELLER_RESTRICTED
+  ADMIN_ONLY
+  FINANCE_ONLY
+  LEGAL_ONLY
+}
+
+enum DeliveryStatus {
+  SCHEDULED
+  PICKUP_PENDING
+  PICKED_UP
+  IN_TRANSIT
+  ARRIVED
+  HANDED_OVER
+  CONFIRMED
+  FAILED
+  CANCELLED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  EVIDENCE_REQUIRED
+  ARBITRATION
+  RESOLVED_REFUND
+  RESOLVED_SETTLEMENT
+  CLOSED
+}
+
+enum DisputeDecisionType {
+  FULL_REFUND
+  PARTIAL_REFUND
+  RELEASE_TO_SELLER
+  DISMISSED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum SecuritySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// ==========================================
+// 1. IDENTITY & AUTHENTICATION
+// ==========================================
+
+model User {
+  id              String        @id @default(uuid())
+  email           String        @unique
+  passwordHash    String
+  isEmailVerified Boolean       @default(false)
+  status          AccountStatus @default(ACTIVE)
+  globalRole      GlobalRole    @default(REGULAR_USER)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  profile               UserProfile?
+  sessions              UserSession[]
+  securityFactors       UserSecurityFactor[]
+  kycRecords            UserKYC[]
+  orgMemberships        OrganizationMember[]
+  userRoles             UserRoleAssignment[]
+  ownedVehicles         VehicleOwnership[]     @relation("LegalOwnerUser")
+  assignedInspections   InspectionAssignment[] @relation("InspectorUser")
+  buyerListings         VehicleListing[]       @relation("ListingSellerUser")
+  offers                Offer[]                @relation("BuyerOffers")
+  buyerTransactions     Transaction[]          @relation("BuyerTransactions")
+  sellerTransactions    Transaction[]          @relation("SellerTransactions")
+  messages              Message[]
+  conversationMembers   ConversationParticipant[]
+  signedDocuments       SignedDocument[]
+  disputesInitiated     Dispute[]              @relation("DisputeInitiator")
+  disputesArbitrated    Dispute[]              @relation("DisputeArbiter")
+  disputeDecisions      DisputeDecision[]
+  notifications         Notification[]
+  notificationPrefs     NotificationPreference[]
+  businessEvents        BusinessEvent[]        @relation("ActorUser")
+  auditLogs             AuditLog[]             @relation("AuditActorUser")
+  securityEvents        SecurityEvent[]
+  savedSearches         SavedSearch[]
+  favorites             Favorite[]
+  settlements           Settlement[]
+
+  @@index([email])
+  @@index([globalRole])
+  @@index([status])
+}
+
+model UserProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  phoneNumber  String?  @unique
+  avatarUrl    String?
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  state        String?
+  country      String?
+  postalCode   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model UserSession {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([token])
+}
+
+model UserSecurityFactor {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  factorType String   // TOTP, SMS, EMAIL
+  secret     String?
+  isEnabled  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model UserKYC {
+  id              String         @id @default(uuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId  String?
+  organization    Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  kycLevel        Int            @default(1)
+  idType          String         // PASSPORT, DRIVERS_LICENSE, NATIONAL_ID
+  idNumber        String
+  documentUrls    String[]
+  status          KYCStatus      @default(PENDING_REVIEW)
+  rejectionReason String?
+  verifiedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([status])
+}
+
+// ==========================================
+// 2. ORGANIZATIONS & MULTI-TENANCY
+// ==========================================
+
+model Organization {
+  id           String    @id @default(uuid())
+  name         String
+  slug         String    @unique
+  legalName    String?
+  taxId        String?
+  email        String
+  phone        String
+  address      String?
+  logoUrl      String?
+  status       OrgStatus @default(PENDING_REVIEW)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  members            OrganizationMember[]
+  orgRoles           OrgRole[]
+  kycRecords         OrganizationKYC[]
+  userKycs           UserKYC[]
+  vehicleOwnerships  VehicleOwnership[]
+  listings           VehicleListing[]
+  transactions       Transaction[]
+  documents          Document[]
+  settlements        Settlement[]
+
+  @@index([slug])
+  @@index([status])
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         AccountStatus @default(ACTIVE)
+  joinedAt       DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  roleAssignments OrgRoleAssignment[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model OrganizationKYC {
+  id                 String       @id @default(uuid())
+  organizationId     String       @unique
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  businessType       String       // PRIVATE_LIMITED, SOLE_PROPRIETORSHIP, PARTNERSHIP
+  registrationNumber String
+  documentUrls       String[]
+  status             KYCStatus    @default(PENDING_REVIEW)
+  rejectionReason    String?
+  verifiedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([status])
+}
+
+// ==========================================
+// 3. ROLES & PERMISSIONS
+// ==========================================
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String
+  code        String   @unique
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  userRoles   UserRoleAssignment[]
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  module      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRoleAssignment {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model OrgRole {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String
+  description    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  assignments OrgRoleAssignment[]
+
+  @@unique([organizationId, code])
+}
+
+model OrgRoleAssignment {
+  memberId  String
+  member    OrganizationMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  orgRoleId String
+  orgRole   OrgRole            @relation(fields: [orgRoleId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, orgRoleId])
+}
+
+// ==========================================
+// 4. VEHICLE INVENTORY & CATALOG
+// ==========================================
+
+model VehicleMaster {
+  id             String   @id @default(uuid())
+  vin            String?  @unique
+  make           String
+  model          String
+  year           Int
+  trim           String?
+  bodyStyle      String
+  fuelType       String
+  transmission   String
+  driveType      String?
+  engineSize     String?
+  mileage        Int
+  exteriorColor  String
+  interiorColor  String
+  conditionScore Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  categoryAttrs         VehicleCategoryAttr?
+  ownership             VehicleOwnership?
+  listing               VehicleListing?
+  inspectionAssignments InspectionAssignment[]
+  documents             Document[]
+
+  @@index([make, model, year])
+  @@index([vin])
+  @@index([bodyStyle])
+}
+
+model VehicleCategoryAttr {
+  id             String        @id @default(uuid())
+  vehicleId      String        @unique
+  vehicle        VehicleMaster @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  category       String        // PASSENGER_CAR, TRUCK, MOTORCYCLE, BUS, HEAVY_EQUIPMENT
+  attributesJson Json          // Flexible JSON for category-specific attributes
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model VehicleOwnership {
+  id                   String            @id @default(uuid())
+  vehicleId            String            @unique
+  vehicle              VehicleMaster     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  legalOwnerUserId     String?
+  legalOwnerUser       User?             @relation("LegalOwnerUser", fields: [legalOwnerUserId], references: [id], onDelete: SetNull)
+  sellerOrganizationId String?
+  sellerOrganization   Organization?     @relation(fields: [sellerOrganizationId], references: [id], onDelete: SetNull)
+  ownershipType        OwnershipType     @default(INDIVIDUAL)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  consignmentAgreement ConsignmentAgreement?
+
+  @@index([legalOwnerUserId])
+  @@index([sellerOrganizationId])
+}
+
+model ConsignmentAgreement {
+  id                  String            @id @default(uuid())
+  ownershipId         String            @unique
+  ownership           VehicleOwnership  @relation(fields: [ownershipId], references: [id], onDelete: Cascade)
+  dealerCommissionPct Float
+  reservePrice        Decimal           @db.Decimal(12, 2)
+  durationDays        Int
+  status              ConsignmentStatus @default(DRAFT)
+  signedAt            DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+}
+
+model VehicleListing {
+  id             String        @id @default(uuid())
+  vehicleId      String        @unique
+  vehicle        VehicleMaster @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  sellerUserId   String
+  sellerUser     User          @relation("ListingSellerUser", fields: [sellerUserId], references: [id], onDelete: Cascade)
+
+  title         String
+  description   String
+  price         Decimal       @db.Decimal(12, 2)
+  currency      String        @default("NGN")
+  listingStatus ListingStatus @default(DRAFT)
+  featureTier   FeatureTier   @default(STANDARD)
+
+  publishedAt DateTime?
+  reservedAt  DateTime?
+  soldAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relationships
+  media            VehicleMedia[]
+  offers           Offer[]
+  transactions     Transaction[]
+  conversations    Conversation[]
+  favorites        Favorite[]
+  inspectionReport InspectionReport?
+
+  @@index([listingStatus, price])
+  @@index([organizationId])
+  @@index([sellerUserId])
+}
+
+model VehicleMedia {
+  id                   String          @id @default(uuid())
+  listingId            String?
+  listing              VehicleListing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  inspectionSessionId String?
+  inspectionSession    InspectionSession? @relation(fields: [inspectionSessionId], references: [id], onDelete: SetNull)
+  mediaType            String          // IMAGE, VIDEO
+  assetClassification  String          // HERO, EXTERIOR, INTERIOR, ENGINE, DEFECT
+  cloudinaryId         String
+  url                  String
+  thumbnailUrl         String?
+  displayOrder         Int             @default(0)
+  isPrimary            Boolean         @default(false)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([listingId])
+  @@index([inspectionSessionId])
+}
+
+// ==========================================
+// 5. INSPECTION ENGINE
+// ==========================================
+
+model InspectionTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  category    String   // PASSENGER, COMMERCIAL, MOTORCYCLE, HEAVY
+  version     Int      @default(1)
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections InspectionSection[]
+  sessions InspectionSession[]
+
+  @@unique([category, version])
+}
+
+model InspectionSection {
+  id           String             @id @default(uuid())
+  templateId   String
+  template     InspectionTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  displayOrder Int                @default(0)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  items InspectionItem[]
+
+  @@index([templateId])
+}
+
+model InspectionItem {
+  id           String            @id @default(uuid())
+  sectionId    String
+  section      InspectionSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  title        String
+  criteria     String
+  severity     String            // LOW, MEDIUM, HIGH, CRITICAL
+  displayOrder Int               @default(0)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  results InspectionResult[]
+
+  @@index([sectionId])
+}
+
+model InspectionAssignment {
+  id              String           @id @default(uuid())
+  vehicleId       String
+  vehicle         VehicleMaster    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  inspectorUserId String
+  inspectorUser   User             @relation("InspectorUser", fields: [inspectorUserId], references: [id], onDelete: Cascade)
+  scheduledAt     DateTime
+  status          InspectionStatus @default(SCHEDULED)
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  session InspectionSession?
+
+  @@index([vehicleId])
+  @@index([inspectorUserId])
+}
+
+model InspectionSession {
+  id           String               @id @default(uuid())
+  assignmentId String               @unique
+  assignment   InspectionAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  templateId   String
+  template     InspectionTemplate   @relation(fields: [templateId], references: [id])
+  startedAt    DateTime             @default(now())
+  completedAt  DateTime?
+  overallScore Float?
+  summaryNotes String?
+  status       InspectionStatus     @default(IN_PROGRESS)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  results InspectionResult[]
+  media   VehicleMedia[]
+  report  InspectionReport?
+
+  @@index([templateId])
+}
+
+model InspectionResult {
+  id              String            @id @default(uuid())
+  sessionId       String
+  session         InspectionSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  itemId          String
+  item            InspectionItem    @relation(fields: [itemId], references: [id])
+  evaluation      EvaluationResult  @default(PASS)
+  numericalValue  Float?
+  inspectorNotes  String?
+  evidenceMediaUrl String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([sessionId, itemId])
+}
+
+model InspectionReport {
+  id               String            @id @default(uuid())
+  sessionId        String            @unique
+  session          InspectionSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  vehicleListingId String?           @unique
+  listing          VehicleListing?   @relation(fields: [vehicleListingId], references: [id], onDelete: SetNull)
+  score            Float
+  keyDefects       Json              // Structured array of critical defects
+  isPublic         Boolean           @default(true)
+  certifiedAt      DateTime          @default(now())
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+// ==========================================
+// 6. DISCOVERY & USER INTEREST
+// ==========================================
+
+model SavedSearch {
+  id                    String   @id @default(uuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                  String
+  queryParamsJson       Json
+  notificationFrequency String   // INSTANT, DAILY, WEEKLY, NEVER
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Favorite {
+  id        String         @id @default(uuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   VehicleListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId])
+}
+
+// ==========================================
+// 7. COMMUNICATION & MODERATION
+// ==========================================
+
+model Conversation {
+  id               String           @id @default(uuid())
+  listingId        String?
+  listing          VehicleListing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  transactionId    String?
+  transaction      Transaction?     @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  disputeId        String?
+  dispute          Dispute?         @relation(fields: [disputeId], references: [id], onDelete: SetNull)
+  conversationType ConversationType
+  status           AccountStatus    @default(ACTIVE)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([listingId])
+  @@index([transactionId])
+  @@index([conversationType])
+}
+
+model ConversationParticipant {
+  id             String                 @id @default(uuid())
+  conversationId String
+  conversation   Conversation           @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessState    ParticipantAccessState @default(ACTIVE)
+  joinedAt       DateTime               @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderUserId   String
+  senderUser     User         @relation(fields: [senderUserId], references: [id])
+  body           String
+  attachmentUrls String[]
+  isSanitized    Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  moderation MessageModeration?
+
+  @@index([conversationId, createdAt])
+  @@index([senderUserId])
+}
+
+model MessageModeration {
+  id            String   @id @default(uuid())
+  messageId     String   @unique
+  message       Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  flagReason    String   // PHONE_NUMBER, EMAIL, URL, SOCIAL_HANDLE, EXTERNAL_PAYMENT
+  originalBody  String
+  sanitizedBody String
+  actionTaken   String   // SANITIZED, BLOCKED, FLAGGED_FOR_REVIEW
+  createdAt     DateTime @default(now())
+}
+
+// ==========================================
+// 8. OFFERS & NEGOTIATIONS
+// ==========================================
+
+model Offer {
+  id           String         @id @default(uuid())
+  listingId    String
+  listing      VehicleListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerUserId  String
+  buyerUser    User           @relation("BuyerOffers", fields: [buyerUserId], references: [id], onDelete: Cascade)
+  currentPrice Decimal        @db.Decimal(12, 2)
+  currency     String         @default("NGN")
+  offerStatus  OfferStatus    @default(PENDING)
+  expiresAt    DateTime
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  versions    OfferVersion[]
+  transaction Transaction?
+
+  @@index([listingId])
+  @@index([buyerUserId])
+  @@index([offerStatus])
+}
+
+model OfferVersion {
+  id              String      @id @default(uuid())
+  offerId         String
+  offer           Offer       @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  price           Decimal     @db.Decimal(12, 2)
+  terms           String?
+  proposedByRole  String      // BUYER, PLATFORM_SELLER_RELAY
+  versionNumber   Int
+  offerAction     OfferAction
+  createdAt       DateTime    @default(now())
+
+  @@unique([offerId, versionNumber])
+  @@index([offerId])
+}
+
+// ==========================================
+// 9. TRANSACTIONS
+// ==========================================
+
+model Transaction {
+  id             String            @id @default(uuid())
+  reference      String            @unique
+  listingId      String
+  listing        VehicleListing    @relation(fields: [listingId], references: [id])
+  offerId        String            @unique
+  offer          Offer             @relation(fields: [offerId], references: [id])
+  buyerUserId    String
+  buyerUser      User              @relation("BuyerTransactions", fields: [buyerUserId], references: [id])
+  sellerUserId   String
+  sellerUser     User              @relation("SellerTransactions", fields: [sellerUserId], references: [id])
+  organizationId String?
+  organization   Organization?     @relation(fields: [organizationId], references: [id])
+
+  transactionStatus TransactionStatus @default(CREATED)
+  termsAcceptedAt   DateTime?
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  payment        Payment?
+  conversations  Conversation[]
+  documents      Document[]
+  deliveryOrder  DeliveryOrder?
+  dispute        Dispute?
+  ledgerEntries  LedgerEntry[]
+  settlement     Settlement?
+
+  @@index([buyerUserId])
+  @@index([sellerUserId])
+  @@index([organizationId])
+  @@index([transactionStatus])
+  @@index([reference])
+}
+
+// ==========================================
+// 10. PAYMENTS
+// ==========================================
+
+model Payment {
+  id              String        @id @default(uuid())
+  transactionId   String        @unique
+  transaction     Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  requiredAmount  Decimal       @db.Decimal(12, 2)
+  paidAmount      Decimal       @default(0) @db.Decimal(12, 2)
+  remainingAmount Decimal       @db.Decimal(12, 2)
+  currency        String        @default("NGN")
+  paymentStatus   PaymentStatus @default(INITIATED)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts    PaymentAttempt[]
+  allocations PaymentAllocation[]
+
+  @@index([paymentStatus])
+}
+
+model PaymentAttempt {
+  id               String        @id @default(uuid())
+  paymentId        String
+  payment          Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  gatewayReference String        @unique
+  provider         String        @default("PAYSTACK")
+  paymentMethod    PaymentMethod @default(CARD)
+  amount           Decimal       @db.Decimal(12, 2)
+  status           PaymentStatus @default(PENDING)
+  gatewayResponse  Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  ledgerEntries LedgerEntry[]
+
+  @@index([paymentId])
+  @@index([gatewayReference])
+}
+
+model PaymentAllocation {
+  id             String   @id @default(uuid())
+  paymentId      String
+  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  allocationType String   // VEHICLE_PRICE, PLATFORM_COMMISSION, INSPECTION_FEE, DELIVERY_FEE, TAX
+  amount         Decimal  @db.Decimal(12, 2)
+  createdAt      DateTime @default(now())
+
+  @@index([paymentId])
+}
+
+// ==========================================
+// 11. FINANCIAL LEDGER
+// ==========================================
+
+model FinancialAccount {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  name        String
+  accountType AccountType
+  balance     Decimal     @default(0) @db.Decimal(14, 2)
+  currency    String      @default("NGN")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  debitEntries  LedgerEntry[] @relation("DebitAccount")
+  creditEntries LedgerEntry[] @relation("CreditAccount")
+}
+
+model LedgerEntry {
+  id               String           @id @default(uuid())
+  transactionId    String?
+  transaction      Transaction?     @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  paymentAttemptId String?
+  paymentAttempt   PaymentAttempt?  @relation(fields: [paymentAttemptId], references: [id], onDelete: SetNull)
+  debitAccountId   String
+  debitAccount     FinancialAccount @relation("DebitAccount", fields: [debitAccountId], references: [id])
+  creditAccountId  String
+  creditAccount    FinancialAccount @relation("CreditAccount", fields: [creditAccountId], references: [id])
+  amount           Decimal          @db.Decimal(12, 2)
+  entryType        LedgerEntryType
+  description      String
+  createdAt        DateTime         @default(now())
+
+  @@index([transactionId])
+  @@index([debitAccountId])
+  @@index([creditAccountId])
+  @@index([entryType])
+}
+
+model Settlement {
+  id                   String           @id @default(uuid())
+  transactionId        String           @unique
+  transaction          Transaction      @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  sellerOrganizationId String?
+  sellerOrganization   Organization?    @relation(fields: [sellerOrganizationId], references: [id], onDelete: SetNull)
+  sellerUserId         String?
+  sellerUser           User?            @relation(fields: [sellerUserId], references: [id], onDelete: SetNull)
+  amount               Decimal          @db.Decimal(12, 2)
+  feeAmount            Decimal          @db.Decimal(12, 2)
+  netPayoutAmount      Decimal          @db.Decimal(12, 2)
+  settlementStatus     SettlementStatus @default(PENDING)
+  processedAt          DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@index([sellerOrganizationId])
+  @@index([sellerUserId])
+  @@index([settlementStatus])
+}
+
+// ==========================================
+// 12. DOCUMENTS & SIGNATURES
+// ==========================================
+
+model Document {
+  id                String                 @id @default(uuid())
+  vehicleId         String?
+  vehicle           VehicleMaster?         @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  transactionId     String?
+  transaction       Transaction?           @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  organizationId    String?
+  organization      Organization?          @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  userId            String?
+  docType           String                 // TITLE_DEED, CUSTOMS_CLEARANCE, BILL_OF_SALE, INVOICE, RECEIPT
+  docClassification DocumentClassification @default(BUYER_SELLER_RESTRICTED)
+  storageUrl        String
+  cloudinaryId      String?
+  mimeType          String
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  signedDocuments SignedDocument[]
+
+  @@index([vehicleId])
+  @@index([transactionId])
+  @@index([organizationId])
+}
+
+model SignedDocument {
+  id                 String   @id @default(uuid())
+  documentId         String
+  document           Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  legalDocumentType  String   // BILL_OF_SALE_AGREEMENT, CONSIGNMENT_TERMS, TRANSACTION_ACCEPTANCE
+  signedByUserId     String
+  signedByUser       User     @relation(fields: [signedByUserId], references: [id])
+  signatureUrl       String
+  ipAddress          String
+  userAgent          String
+  signedAt           DateTime @default(now())
+  createdAt          DateTime @default(now())
+
+  @@index([documentId])
+  @@index([signedByUserId])
+}
+
+// ==========================================
+// 13. DELIVERY & LOGISTICS
+// ==========================================
+
+model DeliveryOrder {
+  id                  String         @id @default(uuid())
+  transactionId       String         @unique
+  transaction         Transaction    @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  carrierName         String?
+  pickupAddress       String
+  deliveryAddress     String
+  driverName          String?
+  driverPhone         String?
+  deliveryStatus      DeliveryStatus @default(SCHEDULED)
+  estimatedDeliveryAt DateTime?
+  actualDeliveryAt    DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  events DeliveryEvent[]
+
+  @@index([deliveryStatus])
+}
+
+model DeliveryEvent {
+  id              String        @id @default(uuid())
+  deliveryOrderId String
+  deliveryOrder   DeliveryOrder @relation(fields: [deliveryOrderId], references: [id], onDelete: Cascade)
+  eventName       String        // DRIVER_ASSIGNED, PICKED_UP, IN_TRANSIT, ARRIVED, HANDED_OVER
+  locationGps     String?
+  notes           String?
+  proofMediaUrl   String?
+  timestamp       DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+
+  @@index([deliveryOrderId])
+}
+
+// ==========================================
+// 14. DISPUTES
+// ==========================================
+
+model Dispute {
+  id              String        @id @default(uuid())
+  transactionId   String        @unique
+  transaction     Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  initiatorUserId String
+  initiatorUser   User          @relation("DisputeInitiator", fields: [initiatorUserId], references: [id])
+  arbiterUserId   String?
+  arbiterUser     User?         @relation("DisputeArbiter", fields: [arbiterUserId], references: [id])
+  reasonCategory  String        // MISREPRESENTATION, UNDISCLOSED_DAMAGE, DELIVERY_FAILURE
+  description     String
+  disputeStatus   DisputeStatus @default(OPEN)
+  resolutionNotes String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  conversations Conversation[]
+  decision      DisputeDecision?
+
+  @@index([disputeStatus])
+  @@index([initiatorUserId])
+  @@index([arbiterUserId])
+}
+
+model DisputeDecision {
+  id                  String              @id @default(uuid())
+  disputeId           String              @unique
+  dispute             Dispute             @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  arbiterUserId       String
+  arbiterUser         User                @relation(fields: [arbiterUserId], references: [id])
+  decisionType        DisputeDecisionType
+  financialEffectJson Json
+  notes               String
+  decidedAt           DateTime            @default(now())
+  createdAt           DateTime            @default(now())
+}
+
+// ==========================================
+// 15. NOTIFICATIONS
+// ==========================================
+
+model Notification {
+  id        String              @id @default(uuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  channel   NotificationChannel @default(IN_APP)
+  targetUrl String?
+  isRead    Boolean             @default(false)
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([userId, isRead])
+}
+
+model NotificationPreference {
+  id            String              @id @default(uuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel       NotificationChannel
+  eventCategory String              // TRANSACTION, OFFER, INSPECTION, SECURITY
+  isEnabled     Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@unique([userId, channel, eventCategory])
+}
+
+// ==========================================
+// 16. BUSINESS & SECURITY EVENTS / AUDIT
+// ==========================================
+
+model BusinessEvent {
+  id          String   @id @default(uuid())
+  eventName   String   // VehicleSubmitted, InspectionCompleted, OfferAccepted, PaymentVerified, etc.
+  entityType  String   // VehicleListing, Offer, Transaction, Payment
+  entityId    String
+  actorUserId String?
+  actorUser   User?    @relation("ActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
+  payloadJson Json
+  createdAt   DateTime @default(now())
+
+  @@index([eventName])
+  @@index([entityType, entityId])
+  @@index([actorUserId])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  actorUserId   String?
+  actorUser     User?    @relation("AuditActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
+  action        String   // USER_ROLE_UPDATED, PAYMENT_MANUALLY_VERIFIED, SETTLEMENT_RELEASED
+  resourceType  String
+  resourceId    String
+  ipAddress     String?
+  userAgent     String?
+  oldValueJson  Json?
+  newValueJson  Json?
+  createdAt     DateTime @default(now())
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([resourceType, resourceId])
+}
+
+model SecurityEvent {
+  id           String           @id @default(uuid())
+  userId       String?
+  user         User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  eventType    String           // CONTACT_BYPASS_ATTEMPT, FAILED_LOGIN, REPEATED_UNAUTHORIZED_ACCESS
+  severity     SecuritySeverity @default(MEDIUM)
+  detailsJson  Json
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime         @default(now())
+
+  @@index([userId])
+  @@index([eventType])
+  @@index([severity])
+}
+
+// ==========================================
+// 17. SYSTEM CONFIGURATION
+// ==========================================
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  isPublic    Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Vehicle Commerce Platform",
+  "description": "Production-oriented vehicle commerce and transaction management platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
