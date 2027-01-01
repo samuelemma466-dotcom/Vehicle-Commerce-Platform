@@ -1,15 +1,110 @@
 @import "tailwindcss";
 
+/* AUTARI · Ivory Noir Gold — 21st.dev theme */
 :root {
-  color-scheme: dark;
-  --autari-black: #090909;
-  --autari-panel: #171715;
-  --autari-gold: #c8a765;
-  --autari-ivory: #f4f0e8;
+  color-scheme: light;
+  --background: #efe8dc;
+  --foreground: #0e0d0c;
+  --card: #e5dccc;
+  --card-foreground: #0e0d0c;
+  --popover: #efe8dc;
+  --popover-foreground: #0e0d0c;
+  --primary: #0e0d0c;
+  --primary-foreground: #f3ede3;
+  --secondary: #d8ccb8;
+  --secondary-foreground: #0e0d0c;
+  --muted: #e5dccc;
+  --muted-foreground: #4a443c;
+  --accent: #b8935a;
+  --accent-foreground: #0e0d0c;
+  --destructive: #9b2c2c;
+  --destructive-foreground: #f3ede3;
+  --border: #d3c8b6;
+  --input: #d3c8b6;
+  --ring: #b8935a;
+  --chart-1: #b8935a;
+  --chart-2: #7a5a2c;
+  --chart-3: #4a443c;
+  --chart-4: #d8ccb8;
+  --chart-5: #0e0d0c;
+  --radius: 0rem;
+
+  /* AUTARI compatibility aliases */
+  --autari-black: #0e0d0c;
+  --autari-panel: #1a1816;
+  --autari-gold: #b8935a;
+  --autari-ivory: #f3ede3;
 }
-html { scroll-behavior: smooth; background: var(--autari-black); }
-body { background: var(--autari-black); color: var(--autari-ivory); }
-::selection { background: var(--autari-gold); color: #090909; }
+
+.dark {
+  color-scheme: dark;
+  --background: #0e0d0c;
+  --foreground: #f3ede3;
+  --card: #1a1816;
+  --card-foreground: #f3ede3;
+  --popover: #1a1816;
+  --popover-foreground: #f3ede3;
+  --primary: #f3ede3;
+  --primary-foreground: #0e0d0c;
+  --secondary: #26231f;
+  --secondary-foreground: #f3ede3;
+  --muted: #26231f;
+  --muted-foreground: #a89f91;
+  --accent: #b8935a;
+  --accent-foreground: #0e0d0c;
+  --destructive: #c45a4a;
+  --destructive-foreground: #f3ede3;
+  --border: #33302b;
+  --input: #33302b;
+  --ring: #b8935a;
+  --chart-1: #b8935a;
+  --chart-2: #e3cc9c;
+  --chart-3: #a89f91;
+  --chart-4: #7a5a2c;
+  --chart-5: #f3ede3;
+  --radius: 0rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius: var(--radius);
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--background);
+}
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+}
+::selection {
+  background: var(--accent);
+  color: #0e0d0c;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
 .autari-hero-image {
   background-image: url("https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2400&q=90");
   background-position: center 55%;
@@ -17,8 +112,13 @@ body { background: var(--autari-black); color: var(--autari-ivory); }
   transform: scale(1.015);
   animation: autari-drift 22s ease-in-out infinite alternate;
 }
-.autari-search-panel { box-shadow: 0 30px 100px rgba(0,0,0,.45); }
-@keyframes autari-drift { from { transform: scale(1.015) translateX(0); } to { transform: scale(1.07) translateX(-.5%); } }
+.autari-search-panel {
+  box-shadow: 0 30px 100px rgba(0,0,0,.45);
+}
+@keyframes autari-drift {
+  from { transform: scale(1.015) translateX(0); }
+  to { transform: scale(1.07) translateX(-.5%); }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .autari-hero-image { animation: none; transform: none; }
