@@ -15,6 +15,7 @@ import {
   Tag,
   CreditCard,
   PlusCircle,
+  ClipboardPaste,
   Clock,
   CheckCircle2,
   AlertTriangle,
@@ -90,12 +91,20 @@ export default function SellerDashboardPage() {
       title="Dealer & Consignor Hub"
       subtitle="Manage your vehicle fleet, certified inspections, buyer offers, and escrow payouts"
       actions={
-        <Link href="/seller/vehicles/new">
-          <Button variant="primary" size="sm">
-            <PlusCircle className="w-4 h-4 mr-1.5" />
-            Consign New Vehicle
-          </Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/seller/import">
+            <Button variant="outline" size="sm">
+              <ClipboardPaste className="w-4 h-4 mr-1.5" />
+              Smart Import
+            </Button>
+          </Link>
+          <Link href="/seller/vehicles/new">
+            <Button variant="primary" size="sm">
+              <PlusCircle className="w-4 h-4 mr-1.5" />
+              Consign New Vehicle
+            </Button>
+          </Link>
+        </div>
       }
     >
       {/* Metrics Row */}
