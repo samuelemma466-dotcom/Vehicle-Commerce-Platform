@@ -1,5 +1,5 @@
 const DB_NAME = "autari-smart-import";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = "incoming-shares";
 
 function openImportDb() {
@@ -8,6 +8,7 @@ function openImportDb() {
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
+      if (!db.objectStoreNames.contains("vehicle-drafts")) db.createObjectStore("vehicle-drafts", { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
