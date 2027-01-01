@@ -5,31 +5,18 @@ import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { VehicleCard, VehicleListingItem } from '@/components/vehicles/VehicleCard';
 import { AnimatedLoadingSkeleton } from '@/components/ui/animated-loading-skeleton';
 import { api } from '@/lib/api-client';
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Car,
-  Truck,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
-  Search,
-  Wrench,
-  FileText,
-  BadgePercent,
-  Sparkles,
-  Building2,
-} from 'lucide-react';
+import { ArrowRight, Search, ShieldCheck, Sparkles, CarFront, Gauge, BadgeCheck, ChevronDown } from 'lucide-react';
 
 export default function HomePage() {
   const [featuredListings, setFeaturedListings] = useState<VehicleListingItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [brand, setBrand] = useState('All marques');
+  const [category, setCategory] = useState('All body styles');
+  const [price, setPrice] = useState('Any budget');
 
   useEffect(() => {
     async function loadFeatured() {
@@ -48,265 +35,84 @@ export default function HomePage() {
   }, []);
 
   const categories = [
-    { id: 'PASSENGER_CAR', name: 'Sedans & Coupes', icon: Car, count: '140+ Available' },
-    { id: 'SUV', name: 'SUVs & Crossovers', icon: Car, count: '95+ Available' },
-    { id: 'TRUCK', name: 'Trucks & Pickups', icon: Truck, count: '60+ Available' },
-    { id: 'COMMERCIAL', name: 'Commercial & Vans', icon: Truck, count: '45+ Available' },
-    { id: 'ELECTRIC_VEHICLE', name: 'Electric & Hybrid', icon: Sparkles, count: '30+ Available' },
-    { id: 'CONSTRUCTION', name: 'Specialty / Heavy', icon: Wrench, count: '20+ Available' },
+    { id: 'PASSENGER_CAR', title: 'Saloon & Coupe', note: 'Executive and performance' },
+    { id: 'SUV', title: 'SUV & 4×4', note: 'Luxury and utility' },
+    { id: 'TRUCK', title: 'Pickups & Trucks', note: 'Built for the journey' },
+    { id: 'ELECTRIC_VEHICLE', title: 'Electric & Hybrid', note: 'The next generation' },
   ];
 
+  const searchHref = `/marketplace?search=${encodeURIComponent(searchQuery)}&category=${encodeURIComponent(category === 'All body styles' ? '' : category)}&brand=${encodeURIComponent(brand === 'All marques' ? '' : brand)}&price=${encodeURIComponent(price === 'Any budget' ? '' : price)}`;
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <main className="min-h-screen bg-[#090909] text-[#f4f0e8]">
       <Navbar />
-
-      {/* Hero Section */}
-      <section className="relative bg-slate-950 text-white overflow-hidden border-b border-slate-800">
-        {/* Subtle geometric grid background */}
-        <div className="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Left Copy */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Regulated Intermediary Commerce
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-                Institutional Trust in <br className="hidden sm:block" />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200">
-                  Vehicle Transactions.
-                </span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                AutoTrust is the managed vehicle transaction platform. Every vehicle is professionally inspected, 
-                every negotiation is mediated, and all payments are secured in escrow until verified physical delivery.
-              </p>
-
-              {/* Instant Search Bar */}
-              <div className="pt-2">
-                <div className="flex flex-col sm:flex-row gap-2 max-w-xl bg-slate-900/90 p-2 rounded-2xl border border-slate-800 shadow-xl backdrop-blur-sm">
-                  <div className="flex-1 flex items-center gap-2.5 px-3">
-                    <Search className="w-4 h-4 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search make, model, VIN, or vehicle type..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
-                    />
-                  </div>
-                  <Link href={`/marketplace?search=${encodeURIComponent(searchQuery)}`}>
-                    <Button variant="success" size="md" className="w-full sm:w-auto font-semibold">
-                      Explore Inventory
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Guarantee highlights */}
-              <div className="pt-4 flex flex-wrap items-center gap-6 text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>100% Escrow Protection</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Certified Inspection Reports</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Zero Direct Buyer-Seller Risk</span>
-                </div>
-              </div>
+      <section className="autari-hero relative isolate min-h-[720px] overflow-hidden border-b border-white/10">
+        <div className="autari-hero-image absolute inset-0 -z-20" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,5,5,.94)_0%,rgba(5,5,5,.72)_48%,rgba(5,5,5,.28)_100%),linear-gradient(0deg,#090909_0%,transparent_35%)]" />
+        <div className="mx-auto grid min-h-[720px] max-w-7xl items-center gap-12 px-5 pb-20 pt-28 lg:grid-cols-[1.05fr_.85fr] lg:px-8">
+          <div className="max-w-2xl">
+            <div className="mb-7 inline-flex items-center gap-2 border border-[#c5a56a]/40 bg-black/35 px-4 py-2 text-[10px] font-semibold uppercase tracking-[.28em] text-[#d6bd8b] backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#d6bd8b]" /> Africa’s curated automotive marketplace
             </div>
-
-            {/* Right Live Platform Trust Matrix */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl backdrop-blur-md space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    The AutoTrust Triad
-                  </span>
-                  <Badge variant="success" size="sm">
-                    Active Intermediary
-                  </Badge>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/60">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400 font-bold">
-                      1
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-white">Seller Submits & Consigns</h4>
-                      <p className="text-slate-400 text-[11px]">Listing verified by platform staff & independent inspectors.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-slate-950 font-bold">
-                      2
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-emerald-300">AutoTrust Moderates & Escrows</h4>
-                      <p className="text-slate-300 text-[11px]">Negotiates offers, secures payments, verifies documents.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/60">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/20 text-purple-400 font-bold">
-                      3
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-white">Buyer Accepts & Receives</h4>
-                      <p className="text-slate-400 text-[11px]">Delivery confirmed and final inspection completed before payout release.</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-2">
-                  <Link href="/about">
-                    <Button variant="outline" size="sm" className="w-full text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white text-xs">
-                      Learn About The Security Protocol <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* Category Taxonomies Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Supported Vehicle Taxonomies</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Explore certified inventory across all vehicle classes</p>
-          </div>
-          <Link href="/marketplace" className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
-            View All <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {categories.map((cat) => {
-            const Icon = cat.icon;
-            return (
-              <Link
-                key={cat.id}
-                href={`/marketplace?category=${cat.id}`}
-                className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 bg-white hover:border-emerald-500 hover:shadow-xs transition-all text-center group"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-700 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition-colors mb-2">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-700">{cat.name}</span>
-                <span className="text-[10px] text-slate-400 mt-0.5">{cat.count}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Featured Verified Listings */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Featured & Inspected Vehicles</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Directly vetted with comprehensive inspection dossiers</p>
-          </div>
-          <Link href="/marketplace">
-            <Button variant="outline" size="sm">
-              Open Full Catalog
-            </Button>
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <AnimatedLoadingSkeleton
-            count={3}
-            columns={3}
-            showSearchIndicator={false}
-          />
-        ) : featuredListings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredListings.map((listing) => (
-              <VehicleCard key={listing.id} listing={listing} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
-            <Car className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-900">Vehicle Inventory Ready</h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-6">
-              Certified vehicle listings are currently being processed through our inspection & moderation queue.
+            <p className="mb-3 font-serif text-sm uppercase tracking-[.42em] text-[#d6bd8b]">AUTARI</p>
+            <h1 className="max-w-3xl font-serif text-5xl font-medium leading-[1.04] tracking-[-.035em] sm:text-6xl lg:text-[5.2rem]">
+              The art of finding <span className="italic text-[#d7b875]">your drive.</span>
+            </h1>
+            <p className="mt-7 max-w-xl text-sm leading-7 text-white/65 sm:text-base">
+              A considered collection of exceptional automobiles, trusted dealers and remarkable finds from across Africa.
             </p>
-            <Link href="/marketplace">
-              <Button size="sm">Browse Complete Catalog</Button>
-            </Link>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/marketplace"><Button className="h-12 rounded-none bg-[#c8a765] px-7 text-xs font-bold uppercase tracking-[.14em] text-[#111] hover:bg-[#dfc184]">Explore the collection <ArrowRight className="ml-3 h-4 w-4" /></Button></Link>
+              <Link href="/about"><Button variant="outline" className="h-12 rounded-none border-white/30 bg-white/5 px-7 text-xs uppercase tracking-[.14em] text-white hover:bg-white/10">Our standard</Button></Link>
+            </div>
+            <div className="mt-14 grid max-w-lg grid-cols-3 gap-5 border-t border-white/15 pt-6">
+              <div><strong className="block font-serif text-3xl text-[#e0c58e]">Curated</strong><span className="mt-1 block text-[10px] uppercase tracking-widest text-white/45">Quality first</span></div>
+              <div><strong className="block font-serif text-3xl text-[#e0c58e]">Verified</strong><span className="mt-1 block text-[10px] uppercase tracking-widest text-white/45">Trusted listings</span></div>
+              <div><strong className="block font-serif text-3xl text-[#e0c58e]">Africa</strong><span className="mt-1 block text-[10px] uppercase tracking-widest text-white/45">Made for here</span></div>
+            </div>
           </div>
-        )}
+
+          <div className="autari-search-panel border border-white/15 bg-[#171715]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+            <div className="mb-7 flex items-center gap-4 border-b border-white/10 pb-6">
+              <div className="flex h-12 w-12 items-center justify-center bg-[#c8a765] text-[#111]"><Search className="h-5 w-5" /></div>
+              <div><p className="font-serif text-2xl">Find your next car</p><p className="mt-1 text-xs text-white/45">Search the AUTARI collection</p></div>
+            </div>
+            <label className="mb-2 block text-[10px] uppercase tracking-[.2em] text-white/50">Make or model</label>
+            <div className="mb-5 flex items-center border border-white/10 bg-white/[.04] px-4">
+              <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="e.g. Mercedes-Benz, Porsche..." className="h-12 w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div><label className="mb-2 block text-[10px] uppercase tracking-[.2em] text-white/50">Brand</label><div className="relative"><select value={brand} onChange={e=>setBrand(e.target.value)} className="h-12 w-full appearance-none border border-white/10 bg-[#242421] px-4 pr-9 text-xs text-white outline-none"><option>All marques</option><option>Mercedes-Benz</option><option>BMW</option><option>Porsche</option><option>Land Rover</option><option>Lexus</option></select><ChevronDown className="pointer-events-none absolute right-3 top-4 h-4 w-4 text-white/40"/></div></div>
+              <div><label className="mb-2 block text-[10px] uppercase tracking-[.2em] text-white/50">Body style</label><div className="relative"><select value={category} onChange={e=>setCategory(e.target.value)} className="h-12 w-full appearance-none border border-white/10 bg-[#242421] px-4 pr-9 text-xs text-white outline-none"><option>All body styles</option><option value="PASSENGER_CAR">Saloon & Coupe</option><option value="SUV">SUV & 4×4</option><option value="TRUCK">Pickup & Truck</option><option value="ELECTRIC_VEHICLE">Electric & Hybrid</option></select><ChevronDown className="pointer-events-none absolute right-3 top-4 h-4 w-4 text-white/40"/></div></div>
+            </div>
+            <div className="mt-4"><label className="mb-2 block text-[10px] uppercase tracking-[.2em] text-white/50">Price range</label><div className="relative"><select value={price} onChange={e=>setPrice(e.target.value)} className="h-12 w-full appearance-none border border-white/10 bg-[#242421] px-4 pr-9 text-xs text-white outline-none"><option>Any budget</option><option>Under ₦20m</option><option>₦20m – ₦50m</option><option>₦50m – ₦100m</option><option>₦100m+</option></select><ChevronDown className="pointer-events-none absolute right-3 top-4 h-4 w-4 text-white/40"/></div></div>
+            <Link href={searchHref} className="mt-6 flex h-12 items-center justify-center gap-3 bg-[#c8a765] text-xs font-bold uppercase tracking-[.15em] text-[#111] transition hover:bg-[#dfc184]">Search vehicles <ArrowRight className="h-4 w-4"/></Link>
+            <div className="mt-6"><p className="mb-3 text-[10px] uppercase tracking-[.18em] text-white/35">Popular searches</p><div className="flex flex-wrap gap-2">{['Porsche 911','Mercedes-AMG','BMW M Series','Range Rover'].map(item=><Link key={item} href={`/marketplace?search=${encodeURIComponent(item)}`} className="border border-white/10 px-3 py-2 text-[10px] text-white/60 transition hover:border-[#c8a765]/60 hover:text-[#e0c58e]">{item}</Link>)}</div></div>
+          </div>
+        </div>
+        <div className="absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-3 text-[9px] uppercase tracking-[.25em] text-white/40 md:flex"><span className="h-px w-10 bg-white/20"/>Scroll to discover<span className="h-px w-10 bg-white/20"/></div>
       </section>
 
-      {/* Platform Intermediary Value Section */}
-      <section className="bg-slate-900 text-white py-16 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-12">
-            <Badge variant="success" size="sm" className="mb-2">Zero Fraud Architecture</Badge>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-              Why AutoTrust Never Allows Direct Buyer-Seller Contact
-            </h2>
-            <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-              Traditional marketplaces expose users to off-platform wire fraud, undisclosed mechanical defects, 
-              and identity theft. AutoTrust eliminates these risks by acting as the legally binding intermediary.
-            </p>
-          </div>
+      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div><p className="mb-3 text-[10px] uppercase tracking-[.3em] text-[#c8a765]">The collection</p><h2 className="font-serif text-4xl sm:text-5xl">Exceptional by <span className="italic text-[#c8a765]">nature.</span></h2><p className="mt-3 max-w-xl text-sm leading-6 text-white/45">Discover remarkable vehicles selected for their character, condition and distinction.</p></div>
+          <Link href="/marketplace" className="mb-1 inline-flex items-center gap-3 border-b border-[#c8a765]/50 pb-2 text-[10px] font-semibold uppercase tracking-[.18em] text-[#d7b875]">View all inventory <ArrowRight className="h-4 w-4"/></Link>
+        </div>
+        {isLoading ? <AnimatedLoadingSkeleton count={3} columns={3} showSearchIndicator={false}/> : featuredListings.length ? <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{featuredListings.map(listing=><VehicleCard key={listing.id} listing={listing}/>)}</div> : <div className="border border-white/10 bg-white/[.025] px-8 py-16 text-center"><CarFront className="mx-auto mb-4 h-9 w-9 text-[#c8a765]"/><h3 className="font-serif text-2xl">The next great find awaits.</h3><p className="mt-2 text-sm text-white/45">Our collection is being carefully prepared. Explore the marketplace for current listings.</p><Link href="/marketplace" className="mt-6 inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#d7b875]">Browse marketplace <ArrowRight className="h-4 w-4"/></Link></div>}
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="rounded-xl border border-slate-800 bg-slate-800/40 p-6 space-y-3">
-              <div className="p-3 rounded-lg bg-emerald-500/20 text-emerald-400 w-fit">
-                <Lock className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white">Full Escrow Protection</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Your money is never sent directly to a seller. Funds are held in a double-entry audited escrow account 
-                until you inspect and accept the vehicle upon delivery.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-slate-800/40 p-6 space-y-3">
-              <div className="p-3 rounded-lg bg-blue-500/20 text-blue-400 w-fit">
-                <Wrench className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white">Independent Inspection</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Certified inspectors evaluate engine diagnostics, frame integrity, paint thickness, and road tests 
-                using our dynamic digital checklist before any sale is finalized.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-slate-800/40 p-6 space-y-3">
-              <div className="p-3 rounded-lg bg-purple-500/20 text-purple-400 w-fit">
-                <FileText className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white">Arbitration & Title Guarantee</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Our operations team verifies title liens, ownership provenance, bills of sale, and coordinates carrier 
-                logistics with end-to-end milestone tracking.
-              </p>
-            </div>
-          </div>
+      <section className="border-y border-white/10 bg-[#11110f] py-20">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <div className="mb-10 text-center"><p className="mb-3 text-[10px] uppercase tracking-[.3em] text-[#c8a765]">Explore by character</p><h2 className="font-serif text-4xl">Find your <span className="italic text-[#c8a765]">kind of drive.</span></h2></div>
+          <div className="grid grid-cols-2 gap-px border border-white/10 bg-white/10 md:grid-cols-4">{categories.map((item,index)=><Link key={item.id} href={`/marketplace?category=${item.id}`} className="group bg-[#11110f] p-6 transition hover:bg-[#1b1a16] sm:p-8"><span className="mb-8 block font-serif text-3xl text-[#c8a765]/50">0{index+1}</span><h3 className="font-serif text-xl group-hover:text-[#d7b875]">{item.title}</h3><p className="mt-2 text-[10px] uppercase tracking-wider text-white/35">{item.note}</p><ArrowRight className="mt-8 h-4 w-4 text-[#c8a765] transition group-hover:translate-x-2"/></Link>)}</div>
         </div>
       </section>
 
+      <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 lg:grid-cols-2 lg:px-8">
+        <div><p className="mb-3 text-[10px] uppercase tracking-[.3em] text-[#c8a765]">The AUTARI standard</p><h2 className="font-serif text-4xl leading-tight sm:text-5xl">Confidence is the <span className="italic text-[#c8a765]">finest luxury.</span></h2><p className="mt-5 max-w-lg text-sm leading-7 text-white/50">A premium experience should come with peace of mind. Our platform brings together vehicle information, seller details and a clear process to help buyers make considered decisions.</p><Link href="/about" className="mt-8 inline-flex items-center gap-3 border-b border-[#c8a765]/50 pb-2 text-[10px] uppercase tracking-[.2em] text-[#d7b875]">Discover our approach <ArrowRight className="h-4 w-4"/></Link></div>
+        <div className="grid gap-4 sm:grid-cols-2"><div className="border border-white/10 bg-white/[.025] p-7"><ShieldCheck className="mb-7 h-7 w-7 text-[#c8a765]"/><h3 className="font-serif text-xl">Trust-led listings</h3><p className="mt-3 text-xs leading-6 text-white/45">Clear vehicle details and a structured listing experience.</p></div><div className="border border-white/10 bg-white/[.025] p-7"><BadgeCheck className="mb-7 h-7 w-7 text-[#c8a765]"/><h3 className="font-serif text-xl">Seller transparency</h3><p className="mt-3 text-xs leading-6 text-white/45">Useful seller and vehicle information to support confident enquiries.</p></div><div className="border border-white/10 bg-white/[.025] p-7 sm:col-span-2"><Gauge className="mb-7 h-7 w-7 text-[#c8a765]"/><h3 className="font-serif text-xl">A more considered way to shop</h3><p className="mt-3 max-w-xl text-xs leading-6 text-white/45">From discovery to enquiry, AUTARI is designed to make the search for your next vehicle feel effortless, informed and distinctly premium.</p></div></div>
+      </section>
       <Footer />
-    </div>
+    </main>
   );
 }
