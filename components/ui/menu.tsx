@@ -94,6 +94,7 @@ export function UserProfileSidebar({ onClose, className }: UserProfileSidebarPro
       label: 'Inventory Management',
       items: [
         { name: 'Dealer Dashboard', href: '/seller/dashboard', icon: LayoutDashboard },
+        { name: 'Digital Showroom', href: '/seller/showroom', icon: Building2 },
         { name: 'Vehicle Inventory', href: '/seller/inventory', icon: Car },
         { name: 'Add New Vehicle', href: '/seller/inventory/new', icon: PlusCircle },
       ],
