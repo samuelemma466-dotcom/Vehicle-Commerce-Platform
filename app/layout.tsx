@@ -6,6 +6,7 @@ import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister';
 export const metadata: Metadata = {
   title: 'AUTARI — Africa’s Luxury Automotive Marketplace',
   description: 'Discover exceptional vehicles, trusted sellers and a more considered way to buy your next car across Africa.',
+  manifest: '/manifest.webmanifest',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
