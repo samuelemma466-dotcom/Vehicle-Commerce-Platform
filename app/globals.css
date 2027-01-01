@@ -1,1 +1,25 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --autari-black: #090909;
+  --autari-panel: #171715;
+  --autari-gold: #c8a765;
+  --autari-ivory: #f4f0e8;
+}
+html { scroll-behavior: smooth; background: var(--autari-black); }
+body { background: var(--autari-black); color: var(--autari-ivory); }
+::selection { background: var(--autari-gold); color: #090909; }
+.autari-hero-image {
+  background-image: url("https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2400&q=90");
+  background-position: center 55%;
+  background-size: cover;
+  transform: scale(1.015);
+  animation: autari-drift 22s ease-in-out infinite alternate;
+}
+.autari-search-panel { box-shadow: 0 30px 100px rgba(0,0,0,.45); }
+@keyframes autari-drift { from { transform: scale(1.015) translateX(0); } to { transform: scale(1.07) translateX(-.5%); } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .autari-hero-image { animation: none; transform: none; }
+}
