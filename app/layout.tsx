@@ -3,14 +3,14 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth-context';
 
 export const metadata: Metadata = {
-  title: 'AutoTrust — Managed Vehicle Commerce Platform',
-  description: 'Institutional vehicle commerce, escrow protection, and multi-point inspection platform.',
+  title: 'AUTARI — Africa’s Luxury Automotive Marketplace',
+  description: 'Discover exceptional vehicles, trusted sellers and a more considered way to buy your next car across Africa.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans selection:bg-emerald-500 selection:text-white" suppressHydrationWarning>
+      <body className="min-h-screen antialiased font-sans" suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
