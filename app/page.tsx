@@ -13,7 +13,7 @@ const categories = [
   { id: 'PASSENGER_CAR', label: 'Cars', image: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=900&q=85' },
   { id: 'SUV', label: 'SUVs', image: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=900&q=85' },
   { id: 'TRUCK', label: 'Pickups', image: 'https://images.unsplash.com/photo-1551830820-330a71b99659?auto=format&fit=crop&w=900&q=85' },
-  { id: 'ELECTRIC_VEHICLE', label: 'Electric', image: 'https://images.unsplash.com/photo-1560958089-b8a1929 และ?auto=format&fit=crop&w=900&q=85' },
+  { id: 'ELECTRIC_VEHICLE', label: 'Electric', image: 'https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=900&q=85' },
 ];
 
 export default function HomePage() {
