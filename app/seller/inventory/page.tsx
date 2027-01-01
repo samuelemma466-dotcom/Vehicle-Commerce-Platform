@@ -1,3 +1,24 @@
 'use client';
 
-export { default } from '../vehicles/page';
+import { useCallback,useEffect,useState } from 'react';
+import Link from 'next/link';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Card,CardContent,CardHeader,CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { api } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth-context';
+import { Car,Plus,RefreshCw,Save } from 'lucide-react';
+
+type Vehicle={id:string;make:string;model:string;year:number;trim?:string;vin?:string;listing?:{id:string;price:number|string;listingStatus:string;title:string}|null};
+export default function SellerInventoryPage(){
+ const {isAuthenticated}=useAuth();const [vehicles,setVehicles]=useState<Vehicle[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [saving,setSaving]=useState('');const [edits,setEdits]=useState<Record<string,{title:string;price:string}>>({});
+ const load=useCallback(async()=>{setLoading(true);setError('');try{const r=await api.vehicles.list({limit:100});const rows=(r.data as any)?.vehicles|| (Array.isArray(r.data)?r.data:[]);setVehicles(rows);setEdits(Object.fromEntries(rows.filter((v:Vehicle)=>v.listing).map((v:Vehicle)=>[v.listing!.id,{title:v.listing!.title||`${v.year} ${v.make} ${v.model}`,price:String(v.listing!.price??'')}])));}catch(e:any){setError(e?.message||'Could not load inventory.');}finally{setLoading(false)}},[]);
+ useEffect(()=>{if(isAuthenticated)void load();else setLoading(false)},[isAuthenticated,load]);
+ async function save(listingId:string){const value=edits[listingId];if(!value||!value.title.trim()||!Number.isFinite(Number(value.price))||Number(value.price)<=0){setError('Enter a listing title and a valid asking price greater than zero.');return;}setSaving(listingId);setError('');try{await api.listings.update(listingId,{title:value.title.trim(),price:Number(value.price)});await load();}catch(e:any){setError(e?.message||'Could not update this listing.');}finally{setSaving('')}}
+ return <DashboardLayout title="Smart Inventory Manager" subtitle="Manage vehicle records and seller-controlled asking prices" actions={<div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button><Link href="/seller/vehicles/new"><Button size="sm"><Plus className="mr-2 h-4 w-4"/>Add vehicle</Button></Link></div>}>
+ {error&&<p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700">{error}</p>}
+ {loading?<Card><CardContent className="p-8 text-sm text-[var(--muted-foreground)]">Loading inventory…</CardContent></Card>:vehicles.length===0?<Card><CardContent className="flex flex-col items-center gap-3 p-10 text-center"><Car className="h-8 w-8 text-[var(--muted-foreground)]"/><p className="text-sm text-[var(--muted-foreground)]">No vehicle records were returned for this account.</p><Link href="/seller/vehicles/new"><Button>Add your first vehicle</Button></Link></CardContent></Card>:<div className="space-y-4">{vehicles.map(v=><Card key={v.id} className="border-[var(--border)] bg-[var(--card)]"><CardContent className="p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{v.year} {v.make} {v.model} {v.trim||''}</h2><p className="mt-1 text-xs text-[var(--muted-foreground)]">{v.vin? `VIN ${v.vin}`:'VIN not supplied'}</p></div><Badge variant={v.listing?.listingStatus==='PUBLISHED'?'success':'neutral'}>{v.listing?.listingStatus||'NO LISTING'}</Badge></div>{v.listing?<div className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end"><div><label className="mb-1 block text-xs font-semibold">Listing title</label><Input value={edits[v.listing.id]?.title||''} onChange={e=>setEdits(p=>({...p,[v.listing!.id]:{...p[v.listing!.id],title:e.target.value}}))}/></div><div><label className="mb-1 block text-xs font-semibold">Asking price (NGN)</label><Input inputMode="numeric" value={edits[v.listing.id]?.price||''} onChange={e=>setEdits(p=>({...p,[v.listing!.id]:{...p[v.listing!.id],price:e.target.value}}))}/></div><Button onClick={()=>void save(v.listing!.id)} disabled={saving===v.listing.id}><Save className="mr-2 h-4 w-4"/>{saving===v.listing.id?'Saving…':'Save changes'}</Button></div>:<p className="mt-3 text-xs text-[var(--muted-foreground)]">Vehicle record exists; no listing is attached yet. Continue through the existing listing submission and approval process.</p>}</CardContent></Card>)}</div>}
+ </DashboardLayout>
+}
