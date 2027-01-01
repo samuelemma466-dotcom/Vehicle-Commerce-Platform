@@ -12,10 +12,10 @@ import { ArrowLeft, ImagePlus, Sparkles, Trash2, Check, ClipboardPaste } from 'l
 
 type SharedItem = { id:string; title:string; text:string; url:string; photos:{name:string;type:string;blob:Blob}[]; receivedAt:number };
 type Draft = { id:string; name:string; price:string; description:string; location:string; shipping:'AVAILABLE'|'NOT_AVAILABLE'; inspection:'AVAILABLE'|'NOT_AVAILABLE'; photos:{name:string;type:string;blob:Blob}[]; createdAt:number };
-const DB='autari-smart-import', STORE='incoming-shares';
-function openDb():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+const DB='autari-smart-import', STORE='incoming-shares', DRAFTS='vehicle-drafts';
+function openDb():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});if(!r.result.objectStoreNames.contains(DRAFTS))r.result.createObjectStore(DRAFTS,{keyPath:'id'});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function readShares():Promise<SharedItem[]>{const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const r=tx.objectStore(STORE).getAll();r.onsuccess=()=>{db.close();resolve(r.result as SharedItem[])};r.onerror=()=>{db.close();reject(r.error)};});}
-async function saveDraft(draft:Draft){const db=await openDb();return new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(draft);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
+async function saveDraft(draft:Draft){const db=await openDb();return new Promise<void>((resolve,reject)=>{const tx=db.transaction(DRAFTS,'readwrite');tx.objectStore(DRAFTS).put(draft);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
 
 export default function SmartImportPage(){
  const params=useSearchParams();
